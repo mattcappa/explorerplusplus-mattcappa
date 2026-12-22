@@ -9,6 +9,7 @@
 #include <vector>
 
 class FrequentLocationsModel;
+class ResourceLoader;
 
 class FrequentLocationsMenu : public ShellItemsMenu
 {
@@ -26,4 +27,22 @@ private:
 
 	FrequentLocationsModel *const m_frequentLocationsModel;
 	std::vector<boost::signals2::scoped_connection> m_connections;
+};
+
+class RecentRemoteLocationsMenu : public MenuBase
+{
+public:
+	RecentRemoteLocationsMenu(MenuView *menuView, const AcceleratorManager *acceleratorManager,
+		FrequentLocationsModel *model, BrowserWindow *browser,
+		const ResourceLoader *resourceLoader);
+
+private:
+	void RebuildMenu();
+
+	FrequentLocationsModel *const m_model;
+	BrowserWindow *const m_browser;
+	const ResourceLoader *const m_resourceLoader;
+	boost::signals2::scoped_connection m_connection;
+	boost::signals2::scoped_connection m_popupConnection;
+	bool m_dirty = true;
 };

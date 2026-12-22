@@ -93,6 +93,7 @@ const std::unordered_map<std::wstring, int> ACCELERATOR_MAPPINGS = {
 	{ L"go_control_panel", IDM_GO_CONTROL_PANEL },
 	{ L"go_printers", IDM_GO_PRINTERS },
 	{ L"go_network_places", IDM_GO_NETWORK },
+	{ L"go_remote_computer", IDM_GO_REMOTE_COMPUTER },
 	{ L"go_wsl_distributions", IDM_GO_WSL_DISTRIBUTIONS },
 
 	{ L"bookmark_tab", IDM_BOOKMARKS_BOOKMARK_THIS_TAB },

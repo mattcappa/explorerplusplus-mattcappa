@@ -5,6 +5,8 @@
 #pragma once
 
 #include "TabStorage.h"
+#include <optional>
+#include <string>
 #include <vector>
 
 class BrowserWindow;
@@ -15,5 +17,7 @@ namespace BrowserCommands
 
 void NewWindow(BrowserWindow *browser, BrowserWindowFactory *browserFactory,
 	const std::vector<TabStorageData> &tabs = {});
+
+std::optional<std::wstring> BuildRemoteComputerPath(const std::wstring &hostname);
 
 }

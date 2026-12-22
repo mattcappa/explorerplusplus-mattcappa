@@ -89,3 +89,12 @@ TEST_F(MainToolbarTest, ReloadsIconsOnDpiChangeWithoutChangingLayout)
 	EXPECT_EQ(width, DpiCompatibility::GetInstance().ScaleValue(view.GetHWND(), 16));
 	EXPECT_EQ(height, width);
 }
+
+TEST_F(MainToolbarTest, DefaultLayoutIncludesRemoteComputer)
+{
+	MainToolbarView view(m_browser->GetView(), m_browser, &m_config);
+	MainToolbar toolbar(&view, std::nullopt, m_browser, &m_appServices, &m_coreInterface,
+		&m_shellIconLoader);
+	EXPECT_THAT(toolbar.GetLayoutForStorage().GetButtons(),
+		testing::Contains(MainToolbarButtonId::RemoteComputer));
+}

@@ -8,6 +8,7 @@
 #include "AppController.h"
 #include "AppInfo.h"
 #include "AppServices.h"
+#include "BaseDialog.h"
 #include "Bookmarks/BookmarkHelper.h"
 #include "BrowserCommands.h"
 #include "BrowserWindow.h"
@@ -17,6 +18,7 @@
 #include "MainResource.h"
 #include "ModelessDialogHelper.h"
 #include "PlatformContext.h"
+#include "ResourceLoader.h"
 #include "ScriptingDialog.h"
 #include "SearchDialog.h"
 #include "SearchTabsDialog.h"
@@ -29,6 +31,7 @@
 #include "UpdateCheckDialog.h"
 #include "../Helper/ClipboardHelper.h"
 #include "../Helper/DpiCompatibility.h"
+#include "../Helper/WindowHelper.h"
 #include <memory>
 
 using namespace std::string_literals;
@@ -55,6 +58,63 @@ constexpr bool AreSelectTabItemIdsContiguous()
 // It's assumed below that the select tab item IDs are contiguous, which is why this check is
 // present.
 static_assert(AreSelectTabItemIdsContiguous());
+
+class RemoteComputerDialog final : public BaseDialog
+{
+public:
+	static RemoteComputerDialog *Create(HWND parent, const ResourceLoader *resourceLoader,
+		std::optional<std::wstring> *path)
+	{
+		return new RemoteComputerDialog(parent, resourceLoader, path);
+	}
+
+private:
+	RemoteComputerDialog(HWND parent, const ResourceLoader *resourceLoader,
+		std::optional<std::wstring> *path) :
+		BaseDialog(resourceLoader, IDD_REMOTE_COMPUTER, parent, DialogSizingType::None),
+		m_path(path)
+	{
+	}
+
+	INT_PTR OnInitDialog() override
+	{
+		return TRUE;
+	}
+
+	INT_PTR OnCommand(WPARAM wParam, LPARAM lParam) override
+	{
+		UNREFERENCED_PARAMETER(lParam);
+
+		switch (LOWORD(wParam))
+		{
+		case IDOK:
+			*m_path = BrowserCommands::BuildRemoteComputerPath(
+				GetWindowString(GetDlgItem(m_hDlg, IDC_REMOTE_COMPUTER_HOST)));
+			if (!*m_path)
+			{
+				auto error = m_resourceLoader->LoadString(IDS_REMOTE_COMPUTER_INVALID);
+				SetDlgItemText(m_hDlg, IDC_REMOTE_COMPUTER_ERROR, error.c_str());
+				SetFocus(GetDlgItem(m_hDlg, IDC_REMOTE_COMPUTER_HOST));
+				return 0;
+			}
+			EndDialog(m_hDlg, RETURN_OK);
+			break;
+
+		case IDCANCEL:
+			EndDialog(m_hDlg, RETURN_CANCEL);
+			break;
+		}
+		return 0;
+	}
+
+	INT_PTR OnClose() override
+	{
+		EndDialog(m_hDlg, RETURN_CANCEL);
+		return 0;
+	}
+
+	std::optional<std::wstring> *const m_path;
+};
 
 }
 
@@ -312,6 +372,44 @@ void BrowserCommandController::ExecuteCommand(int command, OpenFolderDisposition
 	case IDM_GO_UP:
 		GoUp(disposition);
 		break;
+
+	case IDM_GO_REMOTE_COMPUTER:
+	{
+		std::optional<std::wstring> path;
+		auto *dialog = RemoteComputerDialog::Create(m_browser->GetHWND(),
+			m_appServices->GetResourceLoader(), &path);
+		auto result = dialog->ShowModalDialog();
+		if (result == -1)
+		{
+			LOG(ERROR) << "Couldn't create remote computer dialog";
+			auto error =
+				m_appServices->GetResourceLoader()->LoadString(IDS_REMOTE_COMPUTER_DIALOG_FAILED);
+			MessageBox(m_browser->GetHWND(), error.c_str(), AppInfo::NAME, MB_OK | MB_ICONERROR);
+			break;
+		}
+		if (result != BaseDialog::RETURN_OK || !path)
+		{
+			break;
+		}
+
+		unique_pidl_absolute pidl;
+		HRESULT hr = ParseDisplayNameForNavigation(path->c_str(), pidl);
+		SFGAOF attributes = SFGAO_FOLDER;
+		if (SUCCEEDED(hr))
+		{
+			hr = GetItemAttributes(pidl.get(), &attributes);
+		}
+		if (FAILED(hr) || WI_IsFlagClear(attributes, SFGAO_FOLDER))
+		{
+			LOG(WARNING) << "Couldn't open remote computer C$ share: " << hr;
+			auto error = m_appServices->GetResourceLoader()->LoadString(IDS_REMOTE_COMPUTER_FAILED);
+			MessageBox(m_browser->GetHWND(), error.c_str(), AppInfo::NAME, MB_OK | MB_ICONERROR);
+			break;
+		}
+
+		m_browser->OpenItem(pidl.get(), disposition);
+		break;
+	}
 
 	case IDM_GO_QUICK_ACCESS:
 		GoToPath(QUICK_ACCESS_PATH, disposition);

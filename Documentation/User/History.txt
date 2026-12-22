@@ -8,6 +8,9 @@ Requirements:
 - Native ARM64 builds are no longer provided.
 
 New features:
+- Open a remote PC's C$ share from the Go menu or toolbar.
+- Go > Recent Remote PCs lists recently visited UNC hosts and
+  their last access times. Select one to reopen its last folder.
 - Dark mode is now available (on Windows 10+) and can be enabled
   via Tools > Options > Appearance > Theme.
 - The background context menu has been updated and the menu items

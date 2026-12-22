@@ -45,6 +45,7 @@ const ToolbarButtonMapping::value_type g_xmlButtonMappingValues[] = {
 	{ MainToolbarButtonId::SplitFile, L"Split File" },
 	{ MainToolbarButtonId::MergeFiles, L"Merge Files" },
 	{ MainToolbarButtonId::CloseTab, L"Close Tab" },
+	{ MainToolbarButtonId::RemoteComputer, L"Open Remote PC" },
 
 	{ MainToolbarButtonId::Separator, L"Separator" },
 };

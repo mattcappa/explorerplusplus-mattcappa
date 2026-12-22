@@ -233,9 +233,15 @@ void MainMenu::BuildGoMenu(BrowserWindow *browser, AppServices *appServices,
 
 	menuView->AppendSeparator();
 
+	AppendItem(menuView, IDM_GO_REMOTE_COMPUTER, IDS_GO_REMOTE_COMPUTER);
+
 	auto *historySubMenuView = AppendSubMenu(menuView, IDS_GO_HISTORY_POPUP);
 	m_childMenus.push_back(std::make_unique<HistoryMenu>(historySubMenuView, m_acceleratorManager,
 		appServices->GetHistoryModel(), browser, shellIconLoader));
+
+	auto *recentRemoteSubMenuView = AppendSubMenu(menuView, IDS_GO_RECENT_REMOTE_PCS_POPUP);
+	m_childMenus.push_back(std::make_unique<RecentRemoteLocationsMenu>(recentRemoteSubMenuView,
+		m_acceleratorManager, appServices->GetFrequentLocationsModel(), browser, m_resourceLoader));
 
 	auto *frequentLocationsSubMenuView = AppendSubMenu(menuView, IDS_GO_FREQUENT_LOCATIONS_POPUP);
 	m_childMenus.push_back(std::make_unique<FrequentLocationsMenu>(frequentLocationsSubMenuView,
@@ -398,6 +404,11 @@ std::unique_ptr<IconModel> MainMenu::MaybeCreateIconModel(WORD id) const
 	if (id == IDM_EDIT_PASTE_SYMBOLIC_LINK && !IsProcessElevated())
 	{
 		return std::make_unique<StockIconModel>(SIID_SHIELD, IconSize::Small);
+	}
+
+	if (id == IDM_GO_REMOTE_COMPUTER)
+	{
+		return std::make_unique<StockIconModel>(SIID_SERVER, IconSize::Small);
 	}
 
 	auto icon = GetIconForCommand(id);

@@ -75,6 +75,7 @@ TEST_F(MainToolbarRegistryStorageTest, Load)
 TEST_F(MainToolbarRegistryStorageTest, Save)
 {
 	auto referenceButtons = BuildMainToolbarLoadSaveReference();
+	referenceButtons.AddButton(MainToolbarButtonId::RemoteComputer);
 
 	MainToolbarStorage::SaveToRegistry(m_applicationTestKey.get(), VALUE_NAME, referenceButtons);
 
@@ -113,6 +114,7 @@ TEST_F(MainToolbarXmlStorageTest, Load)
 TEST_F(MainToolbarXmlStorageTest, Save)
 {
 	auto referenceButtons = BuildMainToolbarLoadSaveReference();
+	referenceButtons.AddButton(MainToolbarButtonId::RemoteComputer);
 
 	auto xmlDocumentData = CreateXmlDocument();
 

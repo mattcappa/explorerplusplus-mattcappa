@@ -46,3 +46,22 @@ TEST_F(FrequentLocationsXmlStorageTest, Save)
 
 	EXPECT_EQ(loadedModel, referenceModel);
 }
+
+TEST_F(FrequentLocationsXmlStorageTest, SaveRecentRemoteBeyondFrequentLimit)
+{
+	FrequentLocationsModel referenceModel(&m_systemClock);
+	FrequentLocationsStorageTestHelper::BuildModelWithRecentRemoteLocation(&referenceModel);
+	auto xmlDocumentData = CreateXmlDocument();
+
+	FrequentLocationsXmlStorage::Save(xmlDocumentData.xmlDocument.get(),
+		xmlDocumentData.rootNode.get(), &referenceModel);
+
+	FrequentLocationsModel loadedModel(&m_systemClock);
+	FrequentLocationsXmlStorage::Load(xmlDocumentData.rootNode.get(), &loadedModel);
+	EXPECT_EQ(loadedModel, referenceModel);
+	auto locations = loadedModel.GetRecentRemoteLocations();
+	ASSERT_EQ(locations.size(), 1u);
+	EXPECT_EQ(locations[0].host, L"localhost");
+	EXPECT_EQ(locations[0].visit.GetLastVisitTime(),
+		SystemClock::TimePoint(std::chrono::seconds(100)));
+}

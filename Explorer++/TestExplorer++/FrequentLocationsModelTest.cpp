@@ -217,3 +217,70 @@ TEST_F(FrequentLocationsModelTest, SetLocationVisits)
 	// counts.
 	EXPECT_THAT(m_frequentLocationsModel.GetVisits(), ElementsAre(location2, location3, location1));
 }
+
+TEST_F(FrequentLocationsModelTest, RemoteHostPaths)
+{
+	EXPECT_EQ(FrequentLocationsModel::GetRemoteHost(L"\\\\Server\\Share\\Folder"), L"Server");
+	EXPECT_EQ(FrequentLocationsModel::GetRemoteHost(L"\\\\server"), L"server");
+	EXPECT_EQ(FrequentLocationsModel::GetRemoteHost(L"\\\\?\\unc\\Server\\Share"), L"Server");
+	EXPECT_EQ(FrequentLocationsModel::GetRemoteHost(L"C:\\Folder"), std::nullopt);
+	EXPECT_EQ(FrequentLocationsModel::GetRemoteHost(L"\\\\?\\C:\\Folder"), std::nullopt);
+	EXPECT_EQ(FrequentLocationsModel::GetRemoteHost(L"\\\\.\\Device"), std::nullopt);
+	EXPECT_EQ(FrequentLocationsModel::GetRemoteHost(L"\\\\\\Share"), std::nullopt);
+}
+
+TEST_F(FrequentLocationsModelTest, RecentRemoteLocationsAreDeduplicatedAndSortedByTime)
+{
+	auto first = CreateSimplePidlForTest(L"C:\\Fake1");
+	auto second = CreateSimplePidlForTest(L"C:\\Fake2");
+	auto third = CreateSimplePidlForTest(L"C:\\Fake3");
+	auto result = FrequentLocationsModel::SelectRecentRemoteLocations(
+		{ { L"SERVER", { first, 20, SystemClock::TimePoint(1s) } },
+			{ L"other", { second, 1, SystemClock::TimePoint(2s) } },
+			{ L"server", { third, 1, SystemClock::TimePoint(3s) } } });
+
+	ASSERT_EQ(result.size(), 2u);
+	EXPECT_EQ(result[0].host, L"server");
+	EXPECT_EQ(result[0].visit.GetLocation(), third);
+	EXPECT_EQ(result[1].host, L"other");
+	EXPECT_EQ(result[1].visit.GetLocation(), second);
+}
+
+TEST_F(FrequentLocationsModelTest, RecentRemoteLocationsAreLimited)
+{
+	auto pidl = CreateSimplePidlForTest(L"C:\\Fake");
+	std::vector<FrequentLocationsModel::RemoteLocation> locations;
+	for (int i = 0; i < 12; ++i)
+	{
+		locations.push_back(
+			{ L"host" + std::to_wstring(i), { pidl, 1, SystemClock::TimePoint(i * 1s) } });
+	}
+
+	auto result = FrequentLocationsModel::SelectRecentRemoteLocations(std::move(locations));
+	ASSERT_EQ(result.size(), FrequentLocationsModel::MAX_RECENT_REMOTE_LOCATIONS);
+	EXPECT_EQ(result.front().host, L"host11");
+	EXPECT_EQ(result.back().host, L"host2");
+}
+
+TEST_F(FrequentLocationsModelTest, RecentRemoteLocationSurvivesFrequentLocationLimit)
+{
+	auto remote = CreateSimplePidlForTest(L"\\\\localhost\\RecentRemoteTest");
+	std::vector<LocationVisitInfo> visits;
+	for (int i = 0; i < 50; ++i)
+	{
+		visits.emplace_back(CreateSimplePidlForTest(L"C:\\Fake" + std::to_wstring(i)), 10,
+			SystemClock::TimePoint(i * 1s));
+	}
+	visits.emplace_back(remote, 1, SystemClock::TimePoint(100s));
+	m_frequentLocationsModel.SetLocationVisits(visits);
+
+	auto remoteLocations = m_frequentLocationsModel.GetRecentRemoteLocations();
+	ASSERT_EQ(remoteLocations.size(), 1u);
+	EXPECT_EQ(remoteLocations[0].host, L"localhost");
+	EXPECT_EQ(remoteLocations[0].visit.GetLocation(), remote);
+	EXPECT_EQ(remoteLocations[0].visit.GetLastVisitTime(), SystemClock::TimePoint(100s));
+
+	auto stored = m_frequentLocationsModel.GetLocationsToStore();
+	EXPECT_EQ(stored.size(), 51u);
+	EXPECT_THAT(stored, Contains(remoteLocations[0].visit));
+}

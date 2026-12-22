@@ -14,7 +14,6 @@
 #include <boost/lexical_cast.hpp>
 #include <wil/com.h>
 #include <optional>
-#include <ranges>
 #include <vector>
 
 namespace
@@ -146,8 +145,7 @@ void SaveFrequentLocation(IXMLDOMDocument *xmlDocument, IXMLDOMElement *frequent
 void SaveToNode(IXMLDOMDocument *xmlDocument, IXMLDOMElement *frequentLocationsNode,
 	const FrequentLocationsModel *model)
 {
-	for (const auto &frequentLocation :
-		model->GetVisits() | std::views::take(FrequentLocationsStorageHelper::MAX_ITEMS_TO_STORE))
+	for (const auto &frequentLocation : model->GetLocationsToStore())
 	{
 		wil::com_ptr_nothrow<IXMLDOMElement> frequentLocationNode;
 		auto frequentLocationNodeName = wil::make_bstr_nothrow(FREQUENT_LOCATION_NODE_NAME);

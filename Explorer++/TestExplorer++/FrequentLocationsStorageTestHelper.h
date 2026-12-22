@@ -15,6 +15,7 @@ namespace FrequentLocationsStorageTestHelper
 {
 
 void BuildReferenceModel(FrequentLocationsModel *frequentLocationsModel);
+void BuildModelWithRecentRemoteLocation(FrequentLocationsModel *frequentLocationsModel);
 LocationVisitInfo BuildFrequentLocation(const std::wstring &location, int numVisits,
 	const SystemClock::TimePoint &lastVisitTime);
 

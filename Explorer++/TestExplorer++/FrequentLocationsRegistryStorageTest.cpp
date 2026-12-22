@@ -41,3 +41,20 @@ TEST_F(FrequentLocationsRegistryStorageTest, Save)
 
 	EXPECT_EQ(loadedModel, referenceModel);
 }
+
+TEST_F(FrequentLocationsRegistryStorageTest, SaveRecentRemoteBeyondFrequentLimit)
+{
+	FrequentLocationsModel referenceModel(&m_systemClock);
+	FrequentLocationsStorageTestHelper::BuildModelWithRecentRemoteLocation(&referenceModel);
+
+	FrequentLocationsRegistryStorage::Save(m_applicationTestKey.get(), &referenceModel);
+
+	FrequentLocationsModel loadedModel(&m_systemClock);
+	FrequentLocationsRegistryStorage::Load(m_applicationTestKey.get(), &loadedModel);
+	EXPECT_EQ(loadedModel, referenceModel);
+	auto locations = loadedModel.GetRecentRemoteLocations();
+	ASSERT_EQ(locations.size(), 1u);
+	EXPECT_EQ(locations[0].host, L"localhost");
+	EXPECT_EQ(locations[0].visit.GetLastVisitTime(),
+		SystemClock::TimePoint(std::chrono::seconds(100)));
+}

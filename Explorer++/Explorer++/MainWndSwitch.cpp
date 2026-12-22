@@ -462,6 +462,11 @@ LRESULT Explorerplusplus::HandleMenuOrToolbarButtonOrAccelerator(HWND hwnd, UINT
 		m_commandController.ExecuteCommand(IDM_GO_UP, DetermineOpenDisposition(false));
 		break;
 
+	case ToUnderlying(MainToolbarButtonId::RemoteComputer):
+	case IDM_GO_REMOTE_COMPUTER:
+		m_commandController.ExecuteCommand(IDM_GO_REMOTE_COMPUTER, DetermineOpenDisposition(false));
+		break;
+
 	case IDM_GO_QUICK_ACCESS:
 	case IDM_GO_COMPUTER:
 	case IDM_GO_DOCUMENTS:

@@ -24,6 +24,7 @@
 #include "../Helper/ClipboardWatcher.h"
 #include "../Helper/DpiCompatibility.h"
 #include "../Helper/EnumHelper.h"
+#include "../Helper/WilExtraTypes.h"
 #include <fmt/format.h>
 #include <fmt/xchar.h>
 #include <magic_enum/magic_enum.hpp>
@@ -39,6 +40,7 @@ constexpr MainToolbarButtonId DEFAULT_TOOLBAR_BUTTONS[] = {
 	MainToolbarButtonId::Back,
 	MainToolbarButtonId::Forward,
 	MainToolbarButtonId::Up,
+	MainToolbarButtonId::RemoteComputer,
 	MainToolbarButtonId::Separator,
 	MainToolbarButtonId::Folders,
 	MainToolbarButtonId::Separator,
@@ -92,6 +94,7 @@ constexpr auto BUTTON_ICON_MAPPINGS = std::to_array<ButtonIconMapping>({
 	{ MainToolbarButtonId::SplitFile, Icon::SplitFiles },
 	{ MainToolbarButtonId::MergeFiles, Icon::MergeFiles },
 	{ MainToolbarButtonId::CloseTab, Icon::CloseTab },
+	{ MainToolbarButtonId::RemoteComputer, Icon::Folder },
 });
 
 // There should be an icon for each button. Note that the MainToolbarButtonId enum contains one
@@ -465,6 +468,25 @@ void MainToolbar::CreateImageLists()
 
 	for (const auto &mapping : BUTTON_ICON_MAPPINGS)
 	{
+		if (mapping.button == MainToolbarButtonId::RemoteComputer)
+		{
+			unique_stock_icon_info smallIcon;
+			unique_stock_icon_info largeIcon;
+			HRESULT smallResult =
+				SHGetStockIconInfo(SIID_SERVER, SHGSI_ICON | SHGSI_SMALLICON, &smallIcon);
+			HRESULT largeResult =
+				SHGetStockIconInfo(SIID_SERVER, SHGSI_ICON | SHGSI_LARGEICON, &largeIcon);
+			if (SUCCEEDED(smallResult) && SUCCEEDED(largeResult))
+			{
+				int smallIndex = ImageList_AddIcon(imageListSmall.get(), smallIcon.hIcon);
+				int largeIndex = ImageList_AddIcon(imageListLarge.get(), largeIcon.hIcon);
+				CHECK(smallIndex != -1 && smallIndex == largeIndex);
+				m_idToImageIndexMap.insert({ mapping.button, smallIndex });
+				continue;
+			}
+			LOG(WARNING) << "Couldn't load the remote computer icon";
+		}
+
 		wil::unique_hbitmap smallBitmap = m_resourceLoader->LoadBitmapFromPNGForDpi(mapping.icon,
 			TOOLBAR_IMAGE_SIZE_SMALL, TOOLBAR_IMAGE_SIZE_SMALL, dpi);
 		int smallImageIndex = ImageList_Add(imageListSmall.get(), smallBitmap.get(), nullptr);
@@ -825,6 +847,10 @@ std::wstring GetButtonText(MainToolbarButtonId buttonId, const ResourceLoader *r
 
 	case MainToolbarButtonId::CloseTab:
 		stringId = IDS_TOOLBAR_CLOSE_TAB;
+		break;
+
+	case MainToolbarButtonId::RemoteComputer:
+		stringId = IDS_TOOLBAR_REMOTE_COMPUTER;
 		break;
 	}
 

@@ -10,7 +10,6 @@
 #include "../Helper/RegistrySettings.h"
 #include <wil/registry.h>
 #include <optional>
-#include <ranges>
 #include <vector>
 
 namespace
@@ -93,8 +92,7 @@ void SaveToKey(HKEY frequentLocationsKey, const FrequentLocationsModel *model)
 {
 	size_t index = 0;
 
-	for (const auto &frequentLocation :
-		model->GetVisits() | std::views::take(FrequentLocationsStorageHelper::MAX_ITEMS_TO_STORE))
+	for (const auto &frequentLocation : model->GetLocationsToStore())
 	{
 		wil::unique_hkey childKey;
 		HRESULT hr = wil::reg::create_unique_key_nothrow(frequentLocationsKey,

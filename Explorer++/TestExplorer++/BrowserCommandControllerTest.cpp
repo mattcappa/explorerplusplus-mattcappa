@@ -4,6 +4,7 @@
 
 #include "pch.h"
 #include "BrowserCommandController.h"
+#include "BrowserCommands.h"
 #include "BrowserTestBase.h"
 #include "BrowserWindowFake.h"
 #include "MainResource.h"
@@ -14,6 +15,24 @@
 #include <gtest/gtest.h>
 
 using namespace testing;
+
+TEST(BrowserCommandsTest, BuildRemoteComputerPath)
+{
+	EXPECT_EQ(BrowserCommands::BuildRemoteComputerPath(L"PC-123"), L"\\\\PC-123\\C$");
+	EXPECT_EQ(BrowserCommands::BuildRemoteComputerPath(L"  \\\\server.example.test  "),
+		L"\\\\server.example.test\\C$");
+	EXPECT_EQ(BrowserCommands::BuildRemoteComputerPath(L"192.0.2.1"), L"\\\\192.0.2.1\\C$");
+}
+
+TEST(BrowserCommandsTest, RejectInvalidRemoteComputerNames)
+{
+	for (const auto *name : { L"", L"  ", L".", L"..", L"\\\\", L"server\\share",
+			 L"server/path", L"server:123", L"server name", L"server?x" })
+	{
+		EXPECT_EQ(BrowserCommands::BuildRemoteComputerPath(name), std::nullopt) << name;
+	}
+	EXPECT_EQ(BrowserCommands::BuildRemoteComputerPath(std::wstring(256, L'a')), std::nullopt);
+}
 
 class BrowserCommandControllerTest : public BrowserTestBase
 {
@@ -31,6 +50,19 @@ protected:
 	Tab *const m_tab;
 	BrowserCommandController m_commandController;
 };
+
+TEST_F(BrowserCommandControllerTest, RemoteComputerNavigationIsTracked)
+{
+	auto path = BrowserCommands::BuildRemoteComputerPath(L"localhost");
+	ASSERT_TRUE(path);
+	PidlAbsolute remote;
+	NavigateTab(m_tab, *path, &remote);
+
+	auto locations = m_frequentLocationsModel.GetRecentRemoteLocations();
+	ASSERT_EQ(locations.size(), 1u);
+	EXPECT_EQ(locations[0].host, L"localhost");
+	EXPECT_EQ(locations[0].visit.GetLocation(), remote);
+}
 
 TEST_F(BrowserCommandControllerTest, CloseTab)
 {
